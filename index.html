@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>推し活クエスト</title>
+<meta name="claude:search" content="推しのYouTube動画・配信・切り抜きとXへの入口を、推しや事務所ごとのタブでまとめて見るアプリ。公式・X・切り抜きの3画面に分かれ、サムネイルを押すと元のページが開く。ソーシャルゲーム風のきらびやかな見た目で、推しや事務所は設定画面で自由に追加・変更できる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120a2c;--bg2:#1c1248;--panel:#241a5c;--line:#3d2f8a;--ink:#f6f2ff;--sub:#bdb2ea;--gold:#ffd25e;--pink:#ff4fa3;--cyan:#49e3ff;--c:#ff4fa3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#4a1f8a 0,transparent 60%),radial-gradient(900px 500px at -10% 30%,#0d3b7a 0,transparent 55%),var(--bg);background-attachment:fixed;color:var(--ink);font:15px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+
+/* HUD */
+.hud{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#0c0622ee,#0c062299);backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
+.hud .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.logo{font-weight:800;font-size:20px;letter-spacing:.02em;background:linear-gradient(90deg,var(--gold),#fff3c4,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;text-shadow:0 0 18px #ffd25e33}
+.logo small{display:block;font-size:10px;color:var(--sub);-webkit-text-fill-color:var(--sub);font-weight:500;letter-spacing:.1em}
+.stam{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.bar{width:88px;height:10px;border-radius:9px;background:#0007;border:1px solid #ffffff2a;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4dffb5,var(--cyan));border-radius:9px;transition:width .4s}
+.gear{width:44px;height:44px;border-radius:14px;border:2px solid var(--gold);background:linear-gradient(180deg,#3b2b86,#22175a);display:grid;place-items:center;box-shadow:0 3px 0 #0008,inset 0 1px 0 #fff3}
+.gear svg{width:22px;height:22px;fill:var(--gold)}
+
+/* oshi select */
+.oshibar{display:flex;gap:10px;padding:14px 16px 6px;max-width:1240px;margin:0 auto}
+.chip{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 16px 6px 6px;border-radius:999px;border:2px solid #ffffff22;background:#ffffff0d;font-weight:700;white-space:nowrap;transition:transform .15s}
+.chip .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:var(--c);box-shadow:0 0 0 2px #fff4 inset}
+.chip.on{border-color:var(--gold);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent),#ffffff10);transform:translateY(-2px);box-shadow:0 6px 18px -6px var(--c)}
+.chip .tag{font-size:10px;padding:1px 6px;border-radius:6px;background:#0006;color:var(--gold)}
+
+/* hero */
+.hero{position:relative;margin:10px 16px 0;max-width:1208px;border-radius:22px;overflow:hidden;min-height:170px;padding:22px 22px 20px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 85%,#000) 0%,color-mix(in srgb,var(--c) 40%,#1a0f45) 55%,#140b38 100%);border:2px solid #ffffff30;box-shadow:0 0 0 1px #000 inset,0 18px 40px -18px var(--c)}
+@media(min-width:1240px){.hero{margin:10px auto 0}}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff0a 0 2px,transparent 2px 22px);pointer-events:none}
+.hero .sil{position:absolute;right:-10px;bottom:-30px;font-size:170px;font-weight:800;line-height:1;color:#ffffff14;pointer-events:none;white-space:nowrap}
+.hero .stars{position:absolute;right:18px;top:16px;display:flex;gap:4px}
+.hero .stars b{width:16px;height:16px;background:var(--gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 4px #ffd25e)}
+.hero .kind{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:8px;background:#0008;color:var(--gold);border:1px solid #ffd25e66}
+.hero h1{margin:8px 0 4px;font-size:clamp(30px,6vw,46px);line-height:1.05;font-weight:800;text-shadow:0 3px 0 #0006,0 0 24px #fff3}
+.hero p{margin:0;color:#ffffffcc;font-size:13px;position:relative}
+.qlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative}
+.ql{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:12px;background:#0007;border:1px solid #ffffff33;text-decoration:none;font-size:13px;font-weight:700}
+.ql:hover{background:#000a}
+
+/* sub tabs */
+.subs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:1208px;margin:14px 16px 0}
+@media(min-width:1240px){.subs{margin:14px auto 0}}
+.sub{min-height:52px;border-radius:14px;border:2px solid #ffffff1f;background:linear-gradient(180deg,#2e2370,#1d1550);font-weight:800;font-size:15px;box-shadow:0 4px 0 #07031a;display:flex;align-items:center;justify-content:center;gap:6px}
+.sub.on{border-color:var(--gold);background:linear-gradient(180deg,#ffe38a,#f0a92a);color:#3a2000;box-shadow:0 4px 0 #8a5400,0 0 20px -4px #ffd25e}
+.sub small{font-size:11px;font-weight:700;opacity:.75}
+
+/* toolbar */
+.tool{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1208px;margin:14px 16px 6px;font-size:12px;color:var(--sub)}
+@media(min-width:1240px){.tool{margin:14px auto 6px}}
+.tool .sp{flex:1}
+.btn{min-height:40px;padding:6px 14px;border-radius:12px;border:2px solid #ffffff26;background:#ffffff10;font-weight:700;font-size:13px}
+.btn.gold{border-color:#ffd25e;background:linear-gradient(180deg,#ffe38a,#f0a92a);color:#3a2000;box-shadow:0 3px 0 #8a5400}
+.btn.pink{border-color:#ff9fcf;background:linear-gradient(180deg,#ff7fbf,#e23d8e);color:#fff;box-shadow:0 3px 0 #7a1146}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:12px}
+.btn.on{border-color:var(--cyan);background:#49e3ff22;color:#fff}
+.filters{display:flex;gap:6px;max-width:1208px;margin:0 16px 8px}
+@media(min-width:1240px){.filters{margin:0 auto 8px}}
+.filters .btn{flex:none;white-space:nowrap}
+
+/* cards */
+main{max-width:1240px;margin:0 auto;padding:6px 16px 80px}
+.sec{margin:18px 0 8px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.sec::before{content:"";width:6px;height:20px;border-radius:3px;background:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;text-decoration:none;border-radius:16px;background:linear-gradient(180deg,#2a1f68,#1a1248);border:2px solid #ffffff1c;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px -12px #000}
+.card.r-live{border-color:transparent;background:linear-gradient(180deg,#2a1f68,#1a1248) padding-box,linear-gradient(120deg,#ff4fa3,#ffd25e,#49e3ff,#9d6bff,#ff4fa3) border-box;background-size:auto,300% 300%;animation:rainbow 4s linear infinite;box-shadow:0 0 22px -4px #ff4fa3}
+.card.r-up{border-color:#ffd25e;box-shadow:0 0 16px -6px #ffd25e}
+@keyframes rainbow{to{background-position:0 0,300% 0}}
+.thumb{position:relative;aspect-ratio:16/9;background:#0b0620}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:8px;top:8px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;letter-spacing:.04em}
+.b-live{background:#ff2e63;color:#fff;box-shadow:0 0 12px #ff2e63}
+.b-up{background:var(--gold);color:#3a2000}
+.b-new{background:#fff;color:#2a1f68}
+.b-arc{background:#000a;color:#fff;border:1px solid #fff5}
+.rar{position:absolute;right:8px;top:8px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:7px;background:#000a;color:var(--gold);border:1px solid #ffd25e88}
+.dur{position:absolute;right:8px;bottom:8px;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#000c}
+.meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
+.ttl{font-weight:700;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.info{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 8px}
+.info .when{color:var(--gold);font-weight:700}
+
+/* panels */
+.panel{border-radius:18px;background:linear-gradient(180deg,#2a1f68,#1c1450);border:2px solid #ffffff22;padding:18px;margin:12px 0}
+.panel h2{margin:0 0 6px;font-size:18px}
+.panel p{margin:6px 0;color:var(--sub);font-size:13px}
+.lock{border-color:#ffd25e88;text-align:center;padding:26px 18px}
+.lock .ic{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.1em}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
+.mem{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#ffffff0a;border:1px solid #ffffff1a}
+.mem .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--c);color:#fff}
+.mem .nm{font-weight:700}
+.mem .hd{font-size:12px;color:var(--sub)}
+.mem .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mem a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.empty{color:var(--sub);text-align:center;padding:30px 0}
+.err{border-color:#ff7a7a99}
+.skel{aspect-ratio:16/12;border-radius:16px;background:linear-gradient(90deg,#241a5c,#33287a,#241a5c);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.note{font-size:12px;color:var(--sub)}
+.embed{margin-top:12px;min-height:60px;border-radius:12px;overflow:hidden}
+
+/* settings sheet */
+.sheet{position:fixed;inset:0;z-index:50;display:none;background:#05021299;backdrop-filter:blur(4px)}
+.sheet.open{display:block}
+.sheet .box{position:absolute;inset:0 0 0 auto;width:min(560px,100%);background:#160d3d;border-left:2px solid var(--gold);overflow-y:auto;padding:0 18px 60px}
+.sheet .top{position:sticky;top:0;background:#160d3df2;display:flex;align-items:center;gap:10px;padding:14px 0;z-index:2;border-bottom:1px solid #ffffff1a}
+.sheet .top h2{margin:0;font-size:18px;flex:1}
+.field{display:flex;flex-direction:column;gap:4px;margin:12px 0}
+.field label{font-size:12px;color:var(--sub);font-weight:700}
+.inp{min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid #ffffff26;background:#0b0620;font-size:16px;width:100%}
+textarea.inp{min-height:110px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.trow{display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;background:#ffffff0a;border:1px solid #ffffff1a;margin:8px 0}
+.trow .dot{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c)}
+.trow .nm{flex:1;font-weight:700}
+.trow .nm small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;margin:6px 0}
+.mrow .inp{min-height:40px;font-size:14px;padding:6px 8px}
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;font-size:11px;color:var(--sub)}
+.x{width:40px;height:40px;border-radius:10px;border:1px solid #ff7a7a88;background:#ff7a7a1a;color:#ffb3b3;font-weight:800}
+.steps{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--sub)}
+.steps li{margin:3px 0}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(140%);background:linear-gradient(180deg,#ffe38a,#f0a92a);color:#3a2000;font-weight:800;padding:12px 18px;border-radius:14px;box-shadow:0 6px 0 #8a5400;z-index:60;transition:transform .25s;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.hero{min-height:150px;padding:18px}.hero .sil{font-size:120px}.stam .lbl{display:none}.mem{flex-wrap:wrap}.mem .acts{margin-left:50px;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header class="hud"><div class="wrap">
+  <div class="logo">推し活クエスト<small>OSHIKATSU QUEST</small></div>
+  <div class="stam" title="YouTubeの切り抜き検索は1日100回まで"><span class="lbl">検索スタミナ</span><span class="bar"><i id="stBar" style="width:100%"></i></span><b id="stNum">100/100</b></div>
+  <button class="gear" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.7h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+</div></header>
+
+<nav class="oshibar scroll" id="oshiBar" aria-label="推しタブ"></nav>
+<section class="hero" id="hero"></section>
+<div class="subs" id="subs"></div>
+<div class="tool" id="tool"></div>
+<div class="filters scroll" id="filters"></div>
+<main id="list"><p class="empty">読み込み中…</p></main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="設定"><div class="box" id="sheetBox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- default data (公式サイトで確認したチャンネルとXアカウント) ---------- */
+const M = (n,y,x)=>({name:n,yt:y,x:x});
+const DEF = {apiKey:'', tabs:[
+  {id:'hal',type:'oshi',name:'渋谷ハル',color:'#2f9bff',clip:'渋谷ハル 切り抜き',members:[M('渋谷ハル','UChLfthKoUV502J7gU9STArg','ShibuyaHAL')]},
+  {id:'sumire',type:'oshi',name:'花芽すみれ',color:'#a66bff',clip:'花芽すみれ 切り抜き',members:[M('花芽すみれ','UCyLGcqYs7RsBb3L0SJfzGYA','sumire_kaga')]},
+  {id:'ema',type:'oshi',name:'藍沢エマ',color:'#ff6fb1',clip:'藍沢エマ 切り抜き',members:[M('藍沢エマ','UCPkKpOHxEDcwmUAnRpIu-Ng','Ema_Aizawa')]},
+  {id:'vspo',type:'agency',name:'ぶいすぽっ!',color:'#ff4f7b',clip:'ぶいすぽ 切り抜き',members:[
+    M('ぶいすぽっ!公式','@vspo77',''),
+    M('花芽すみれ','UCyLGcqYs7RsBb3L0SJfzGYA','sumire_kaga'),M('花芽なずな','UCiMG6VdScBabPhJ1ZtaVmbw','nazuna_kaga'),M('小雀とと','UCgTzsBI0DIRopMylJEDqnog','toto_kogara'),
+    M('一ノ瀬うるは','UC5LyYg6cCA4yHEYvtUsir3g','uruha_ichinose'),M('胡桃のあ','UCIcAj6WkJ8vZ7DeJVgmeqKw','n0ah_kurumi'),M('兎咲ミミ','UCnvVG9RbOW3J6Ifqo-zKLiw','mimi_tosaki'),
+    M('空澄セナ','UCF_U2GCKHvDz52jWdizppIA','sena_asumi'),M('橘ひなの','UCvUc0m317LWTTPZoBQV479A','hinano_tachiba7'),M('英リサ','UCurEA8YoqFwimJcAuSHU0MQ','Lisa_hanabusa'),
+    M('如月れん','UCGWa1dMU_sDCaRQjdabsVgg','ren_kisaragi__'),M('神成きゅぴ','UCMp55EbT_ZlqiMS3lCj01BQ','KaminariQpi'),M('八雲べに','UCjXBuHmWkieBApgBhDuJMMQ','beni_yakumo'),
+    M('藍沢エマ','UCPkKpOHxEDcwmUAnRpIu-Ng','Ema_Aizawa'),M('紫宮るな','UCD5W21JqNMv_tV9nfjvF9sw','Runa_shinomiyA'),M('猫汰つな','UCIjdfjcSaEgdjwbgjxC3ZWg','tsuna_nekota'),
+    M('白波らむね','UC61OwuYOVuKkpKnid-43Twg','Ramune_Shirana3'),M('小森めと','@Met_Komori','Met_Komori'),M('夢野あかり','@akarindao','AKARINdaooo'),
+    M('夜乃くろむ','@YanoKuromu','kuromu_yano'),M('紡木こかげ','@Kokage_Tsumugi','kokage_tsumugi'),M('千燈ゆうひ','@SendoYuuhi','yuuhi_sendo'),
+    M('蝶屋はなび','@HanabiChoya','Hanabi_Choya'),M('甘結もか','@Moka_Amayui','Amayui_Moka'),M('銀城サイネ','@Saine_Ginjo','saine_ginjo'),M('龍巻ちせ','@Chise_Tatsumaki','chise_tatsumaki')]},
+  {id:'neo',type:'agency',name:'Neo-Porte',color:'#7a5cff',clip:'ネオポルテ 切り抜き',members:[
+    M('Neo-Porte公式','@neoporte-office','NeoPorte_info'),
+    M('渋谷ハル','UChLfthKoUV502J7gU9STArg','ShibuyaHAL'),M('白雪レイド','UCIu-aUArYq_H84dBpCAokMA','Shirayuki_Reid'),M('或世イヌ','UCbBLqA4HRowpj2JuLrkig5w','aruse_inu013'),
+    M('緋月ゆい','UCuk7vapXKckSw6yCGGDspDg','yui_hizuki'),M('夜絆ニウ','UCZmUoMwjyuQ59sk5_7Tx07A','niu_yozuna'),M('水無瀬','UCEy9cYULQrC2cRlVqJPCcSw','minasern'),
+    M('天帝フォルテ','UC8hwewh9svh92E1gXvgVazg','Emperor_Forte'),M('心白てと','@kohakuteto_Q','kohakuteto_q'),M('久我レオ','@kugaleo_Q','kugaleo_q'),
+    M('絲依とい','@itoitoi_Q','itoitoi_q'),M('瀬尾カザリ','@Kazari_Ceo','ceokazari'),M('幽乃うつろ','@Kasukano_Utsuro','Kasukano_Utsuro'),
+    M('昏昏アリア','@KonkonAria','Aria_Konkon'),M('青桐エイト','@eito_aogiri8','eito_aogiri8'),M('柊ツルギ','@HiiragiTsurugi','HiiragiTsurugi'),
+    M('八神ツクモ','@tsukumo_yagami','tsukumo_yagami'),M('白那しずく','@ShironaShizuku','shizuku_shirona'),M('麻倉シノ','@Shino_Asakura','Shino_Asakura5'),
+    M('甘音あむ','@Amu_amane','Amu_amane'),M('日裏クロ','@HiuraKuro0914','Hiura_Kuro'),M('鬼ヶ谷テン','@onigayaten0512','onigaya_ten_6'),M('光葉エニ','@Mitsuba_Eni','Mitsuba_Eni')]}
+]};
+const OFF_TTL=20*60e3, CLIP_TTL=60*60e3, SEARCH_MAX=100;
+
+/* ---------- storage ---------- */
+const mem={};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S; try{S=JSON.parse(ls.get('oq_settings'))}catch(e){}
+if(!S||typeof S!=='object')S={};if(!Array.isArray(S.tabs))S.tabs=clone(DEF.tabs);if(typeof S.apiKey!=='string')S.apiKey='';
+let C; try{C=JSON.parse(ls.get('oq_cache'))}catch(e){}
+if(!C||typeof C!=='object') C={};
+C.ids=C.ids||{};C.off=C.off||{};C.clip=C.clip||{};C.search=C.search||{day:'',n:0};
+const saveS=()=>ls.set('oq_settings',JSON.stringify(S));
+const saveC=()=>{try{ls.set('oq_cache',JSON.stringify(C))}catch(e){C.off={};C.clip={};ls.set('oq_cache',JSON.stringify(C))}};
+let st={tab:ls.get('oq_tab')||'home',view:ls.get('oq_view')||'off',clipMode:'date',member:'all',xEmbed:false};
+const busy={};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=encodeURIComponent;
+const tabOf=id=>S.tabs.find(t=>t.id===id);
+const ini=n=>esc((n||'?').replace(/[!！公式\s]/g,'').slice(0,1)||'★');
+const safeColor=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#ff4fa3';
+const ago=t=>{const d=(Date.now()-t)/1e3;if(d<60)return'たった今';if(d<3600)return Math.floor(d/60)+'分前';if(d<86400)return Math.floor(d/3600)+'時間前';if(d<86400*30)return Math.floor(d/86400)+'日前';const x=new Date(t);return (x.getMonth()+1)+'/'+x.getDate()};
+const until=t=>{const d=(t-Date.now())/1e3;const x=new Date(t);const hm=x.getHours()+':'+String(x.getMinutes()).padStart(2,'0');if(d<=0)return'まもなく開始';if(d<3600)return'あと'+Math.ceil(d/60)+'分';if(d<86400)return'あと'+Math.floor(d/3600)+'時間 ('+hm+')';return (x.getMonth()+1)+'/'+x.getDate()+' '+hm+' 開始'};
+const dur=s=>{const m=(s||'').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);if(!m)return'';const h=(+m[1]||0)*24+(+m[2]||0),mi=+m[3]||0,se=+m[4]||0;if(!h&&!mi&&!se)return'';return (h?h+':'+String(mi).padStart(2,'0'):mi)+':'+String(se).padStart(2,'0')};
+const num=n=>{n=+n;if(!n)return'';if(n>=1e8)return(n/1e8).toFixed(1).replace('.0','')+'億回';if(n>=1e4)return(n/1e4).toFixed(1).replace('.0','')+'万回';return n.toLocaleString()+'回'};
+const ytUrl=y=>{y=(y||'').trim();const m=y.match(/UC[\w-]{22}/);if(m)return'https://www.youtube.com/channel/'+m[0];const h=handleOf(y);return h?'https://www.youtube.com/@'+enc(h):''};
+const handleOf=y=>(y||'').trim().replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//,'').replace(/^@/,'').replace(/[/?#].*$/,'');
+const xh=x=>(x||'').trim().replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//,'').replace(/^@/,'').replace(/[/?#].*$/,'');
+const ytSearch=q=>'https://www.youtube.com/results?search_query='+enc(q)+'&sp=CAI%253D';
+const pacificDay=()=>new Date().toLocaleDateString('en-US',{timeZone:'America/Los_Angeles'});
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600)}
+function searchLeft(){if(C.search.day!==pacificDay()){C.search={day:pacificDay(),n:0};saveC()}return Math.max(0,SEARCH_MAX-C.search.n)}
+function drawStam(){const l=searchLeft();$('stBar').style.width=(l/SEARCH_MAX*100)+'%';$('stNum').textContent=l+'/'+SEARCH_MAX}
+
+/* ---------- YouTube API ---------- */
+const ERR={nokey:'APIキーが未設定です',blocked:'ここはプレビュー版なので自動取得は使えません',quota:'今日のYouTube API上限に達しました（日本時間の夕方16〜17時ごろ回復）',badkey:'APIキーが正しくないか、YouTube Data APIが有効になっていません',search:'今日の切り抜き検索スタミナを使い切りました（日本時間の夕方16〜17時ごろ回復）',api:'YouTubeから読み込めませんでした'};
+async function yt(path,params){
+  if(!S.apiKey)throw{code:'nokey'};
+  const u=new URL('https://www.googleapis.com/youtube/v3/'+path);
+  for(const k in params)u.searchParams.set(k,params[k]);
+  u.searchParams.set('key',S.apiKey.trim());
+  let r;try{r=await fetch(u)}catch(e){throw{code:'blocked'}}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){const rs=(j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';const code=/quota|rateLimit/i.test(rs)?'quota':(/key|accessNotConfigured|forbidden|SERVICE_DISABLED/i.test(rs)||r.status===400)?'badkey':'api';const e={code,status:r.status};throw e}
+  return j;
+}
+async function pool(arr,n,fn){let i=0;const w=async()=>{while(i<arr.length){const k=i++;try{await fn(arr[k])}catch(e){if(e.code!=='api')throw e}}};await Promise.all(Array.from({length:Math.min(n,arr.length)},w))}
+async function chanId(y){
+  y=(y||'').trim();if(!y)return null;
+  const m=y.match(/UC[\w-]{22}/);if(m)return m[0];
+  const h=handleOf(y);if(!h)return null;
+  if(C.ids[h])return C.ids[h];
+  const j=await yt('channels',{part:'id',forHandle:'@'+h});
+  const id=j.items&&j.items[0]&&j.items[0].id;if(id){C.ids[h]=id;saveC()}return id||null;
+}
+async function details(ids){
+  ids=[...new Set(ids)];const out=[];
+  for(let i=0;i<ids.length;i+=50){
+    const j=await yt('videos',{part:'snippet,contentDetails,liveStreamingDetails,statistics',id:ids.slice(i,i+50).join(','),maxResults:50});
+    for(const v of j.items||[]){const sn=v.snippet||{},ls=v.liveStreamingDetails||{},th=sn.thumbnails||{};
+      const thumb=(th.medium||th.high||th.default||{}).url||'';
+      let kind=sn.liveBroadcastContent==='live'?'live':sn.liveBroadcastContent==='upcoming'?'up':ls.actualStartTime?'arc':'vid';
+      out.push({id:v.id,t:sn.title||'',ch:sn.channelTitle||'',cid:sn.channelId||'',img:/^https:\/\//.test(thumb)?thumb:'',pub:Date.parse(sn.publishedAt)||0,kind,start:Date.parse(ls.scheduledStartTime||ls.actualStartTime||'')||0,d:dur((v.contentDetails||{}).duration),views:(v.statistics||{}).viewCount||0,live:+(ls.concurrentViewers||0)})}
+  }
+  return out;
+}
+const rank=v=>v.kind==='live'?0:v.kind==='up'?1:2;
+const sortOff=a=>a.filter(v=>!(v.kind==='up'&&v.start-Date.now()>30*864e5)).sort((a,b)=>rank(a)-rank(b)||(a.kind==='up'?a.start-b.start:(b.kind==='live'?b.start-a.start:(b.kind==='arc'?b.start:b.pub)-(a.kind==='arc'?a.start:a.pub))));
+async function fetchOff(tab,force){
+  const c=C.off[tab.id];if(!force&&c&&Date.now()-c.t<OFF_TTL)return c;
+  if(busy['o'+tab.id])return busy['o'+tab.id];
+  return busy['o'+tab.id]=(async()=>{try{
+    const ids=[];await pool(tab.members,6,async m=>{const id=await chanId(m.yt);if(id)ids.push(id)});
+    if(!ids.length&&tab.members.length)throw{code:'api'};
+    const per=ids.length>4?5:15,vids=[];
+    await pool(ids,6,async id=>{const j=await yt('playlistItems',{part:'contentDetails',playlistId:'UU'+id.slice(2),maxResults:per});(j.items||[]).forEach(i=>vids.push(i.contentDetails.videoId))});
+    const items=sortOff(await details(vids)).slice(0,90);
+    C.off[tab.id]={t:Date.now(),items,cids:ids};saveC();return C.off[tab.id];
+  }finally{delete busy['o'+tab.id]}})();
+}
+async function fetchClip(tab,mode,force){
+  const key=tab.id+'_'+mode,c=C.clip[key];if(!force&&c&&Date.now()-c.t<CLIP_TTL)return c;
+  if(busy['c'+key])return busy['c'+key];
+  return busy['c'+key]=(async()=>{try{
+    if(searchLeft()<=0)throw{code:'search'};
+    const q=(tab.clip||'').trim()||tab.name+' 切り抜き';
+    const p={part:'snippet',type:'video',q,maxResults:30,order:mode==='pop'?'viewCount':'date',regionCode:'JP',relevanceLanguage:'ja'};
+    if(mode==='pop')p.publishedAfter=new Date(Date.now()-7*864e5).toISOString();
+    C.search.n++;saveC();drawStam();
+    const j=await yt('search',p);
+    const own=new Set();for(const m of tab.members){const y=(m.yt||'').match(/UC[\w-]{22}/);if(y)own.add(y[0]);const h=handleOf(m.yt);if(C.ids[h])own.add(C.ids[h])}
+    const ids=(j.items||[]).filter(i=>i.id&&i.id.videoId&&!own.has(i.snippet&&i.snippet.channelId)).map(i=>i.id.videoId);
+    let items=await details(ids);
+    items=mode==='pop'?items.sort((a,b)=>b.views-a.views):items.sort((a,b)=>b.pub-a.pub);
+    C.clip[key]={t:Date.now(),items,q};saveC();return C.clip[key];
+  }finally{delete busy['c'+key]}})();
+}
+
+/* ---------- render ---------- */
+function card(v,showCh){
+  const isNew=Date.now()-v.pub<864e5&&v.kind!=='up'&&v.kind!=='live';
+  const cls=v.kind==='live'?'r-live':v.kind==='up'?'r-up':'';
+  const badge=v.kind==='live'?'<span class="badge b-live">● LIVE</span>':v.kind==='up'?'<span class="badge b-up">配信予定</span>':v.kind==='arc'?'<span class="badge b-arc">アーカイブ</span>':isNew?'<span class="badge b-new">NEW</span>':'';
+  const rar=v.kind==='live'?'<span class="rar">UR</span>':v.kind==='up'?'<span class="rar">SSR</span>':'';
+  const when=v.kind==='live'?'<span class="when">配信中'+(v.live?' · '+esc(Number(v.live).toLocaleString())+'人':'')+'</span>':v.kind==='up'?'<span class="when">'+esc(until(v.start))+'</span>':'<span>'+esc(ago(v.kind==='arc'&&v.start?v.start:v.pub))+'</span>';
+  return '<a class="card '+cls+'" href="https://www.youtube.com/watch?v='+enc(v.id)+'" target="_blank" rel="noopener"><div class="thumb">'+(v.img?'<img loading="lazy" alt="" src="'+esc(v.img)+'">':'')+badge+rar+(v.d&&v.kind!=='up'&&v.kind!=='live'?'<span class="dur">'+esc(v.d)+'</span>':'')+'</div><div class="meta"><span class="ttl">'+esc(v.t)+'</span><span class="info">'+(showCh?'<span>'+esc(v.ch)+'</span>':'')+when+(v.views&&v.kind!=='up'&&v.kind!=='live'?'<span>'+esc(num(v.views))+'</span>':'')+'</span></div></a>';
+}
+const grid=a=>'<div class="grid">'+a.map(v=>card(v,true)).join('')+'</div>';
+const skel=n=>'<div class="grid">'+Array.from({length:n},()=>'<div class="skel"></div>').join('')+'</div>';
+const inClaude=()=>{try{return !!(window.claude&&typeof window.claude.use==='function')}catch(e){return false}};
+function lockPanel(code,tab){
+  if(code==='nokey'&&inClaude())code='blocked';
+  const blocked=code==='blocked';
+  let h='<div class="panel lock'+(code&&code!=='nokey'&&!blocked?' err':'')+'"><div class="ic">'+(code==='nokey'||blocked?'QUEST LOCKED':'ERROR')+'</div><h2>'+esc(ERR[code]||ERR.api)+'</h2>';
+  if(code==='nokey')h+='<p>YouTubeのAPIキー（無料）を設定すると、サムネ付きで自動で集まるようになります。</p><button class="btn gold" data-act="settings">APIキーを設定する</button>';
+  else if(blocked)h+='<p>Claudeのプレビュー画面では外部に接続できないので、ふだん使うブラウザ（Chrome・Safariなど）でこのアプリのファイルを開いてください。下のリンクからは今すぐ見られます。</p>';
+  else if(code==='badkey')h+='<p>設定画面でキーを確認してください。</p><button class="btn gold" data-act="settings">設定を開く</button>';
+  else h+='<button class="btn" data-act="reload">もう一度試す</button>';
+  h+='</div>';
+  if(tab)h+=launch(tab);
+  return h;
+}
+function launch(tab){
+  const ms=tab.members;
+  return '<div class="sec">すぐ見るリンク</div><div class="mlist">'+ms.map(m=>{const u=ytUrl(m.yt);return '<div class="mem" style="--c:'+safeColor(tab.color)+'"><span class="av">'+ini(m.name)+'</span><div><div class="nm">'+esc(m.name)+'</div><div class="hd">YouTube</div></div><div class="acts">'+(u?'<a class="btn sm" href="'+esc(u)+'/videos" target="_blank" rel="noopener">動画</a><a class="btn sm" href="'+esc(u)+'/streams" target="_blank" rel="noopener">配信</a>':'')+'<a class="btn sm" href="'+esc(ytSearch(m.name.replace(/公式/,'')+' 切り抜き'))+'" target="_blank" rel="noopener">切り抜き</a></div></div>'}).join('')+'</div>';
+}
+function renderBar(){
+  const tabs=[{id:'home',name:'ホーム',color:'#ffd25e',type:'home'}].concat(S.tabs);
+  $('oshiBar').innerHTML=tabs.map(t=>'<button class="chip'+(t.id===st.tab?' on':'')+'" data-tab="'+esc(t.id)+'" style="--c:'+safeColor(t.color)+'"><span class="av">'+(t.type==='home'?'★':ini(t.name))+'</span>'+esc(t.name)+(t.type==='agency'?'<span class="tag">事務所</span>':'')+'</button>').join('');
+  const on=$('oshiBar').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+}
+function renderHero(tab){
+  const h=$('hero');
+  if(!tab){document.documentElement.style.setProperty('--c','#ff4fa3');h.style.setProperty('--c','#d4367f');
+    h.innerHTML='<span class="sil">HOME</span><div class="stars"><b></b><b></b><b></b></div><span class="kind">ホーム</span><h1>いま配信中・予定</h1><p>登録した推しと事務所の公式チャンネルをまとめてチェック</p><div class="qlinks">'+S.tabs.map(t=>'<button class="ql" data-tab="'+esc(t.id)+'">'+esc(t.name)+'</button>').join('')+'</div>';return}
+  const c=safeColor(tab.color);h.style.setProperty('--c',c);
+  const off=C.off[tab.id];const n=tab.members.length;
+  const stars=tab.type==='agency'?5:4;
+  const x=tab.members.map(m=>xh(m.x)).filter(Boolean);
+  const y0=ytUrl(tab.members[0]&&tab.members[0].yt);
+  h.innerHTML='<span class="sil">'+esc(tab.name)+'</span><div class="stars">'+'<b></b>'.repeat(stars)+'</div><span class="kind">'+(tab.type==='agency'?'事務所 · '+n+'チャンネル':'推し')+'</span><h1>'+esc(tab.name)+'</h1><p>'+(off?'公式の更新: '+esc(ago(off.t)):'まだ読み込んでいません')+'</p><div class="qlinks">'+
+    (tab.type!=='agency'&&y0?'<a class="ql" href="'+esc(y0)+'/streams" target="_blank" rel="noopener">▶ YouTubeを開く</a>':'')+
+    (tab.type!=='agency'&&x[0]?'<a class="ql" href="https://x.com/'+enc(x[0])+'" target="_blank" rel="noopener">𝕏 Xを開く</a>':'')+
+    '<a class="ql" href="'+esc(ytSearch((tab.clip||'').trim()||tab.name+' 切り抜き'))+'" target="_blank" rel="noopener">✂ YouTubeで切り抜き検索</a></div>';
+}
+function renderSubs(tab){
+  if(!tab){$('subs').innerHTML='';$('subs').style.display='none';return}
+  $('subs').style.display='';
+  const v=[['off','公式','動画・配信'],['x','X','ポスト'],['clip','切り抜き','新着・人気']];
+  $('subs').innerHTML=v.map(([k,a,b])=>'<button class="sub'+(st.view===k?' on':'')+'" data-view="'+k+'">'+a+'<small>'+b+'</small></button>').join('');
+}
+function setTool(html){$('tool').innerHTML=html}
+function setFilters(html){$('filters').innerHTML=html;$('filters').style.display=html?'':'none'}
+
+async function render(force){
+  drawStam();renderBar();
+  const tab=st.tab==='home'?null:tabOf(st.tab);
+  if(st.tab!=='home'&&!tab){st.tab='home';return render()}
+  renderHero(tab);renderSubs(tab);setFilters('');
+  const L=$('list');
+  if(!tab)return renderHome(force);
+  if(st.view==='x')return renderX(tab);
+  if(st.view==='clip')return renderClip(tab,force);
+  return renderOff(tab,force);
+}
+function errCode(e){return e&&e.code||'api'}
+async function renderOff(tab,force){
+  const L=$('list'),c=C.off[tab.id];
+  const tool=t=>setTool('<span>'+(t?'更新: '+esc(ago(t)):'')+'</span><span class="sp"></span><button class="btn sm" data-act="reload">↻ 更新</button>');
+  const draw=c=>{tool(c.t);
+    let items=c.items;
+    if(tab.members.length>1){
+      const names={};items.forEach(v=>names[v.cid]=v.ch);
+      if(st.member!=='all'&&!names[st.member])st.member='all';
+      setFilters('<button class="btn sm'+(st.member==='all'?' on':'')+'" data-mem="all">すべて</button>'+Object.keys(names).map(k=>'<button class="btn sm'+(st.member===k?' on':'')+'" data-mem="'+esc(k)+'">'+esc(names[k])+'</button>').join(''));
+      if(st.member!=='all')items=items.filter(v=>v.cid===st.member);
+    }
+    const live=items.filter(v=>v.kind==='live'),up=items.filter(v=>v.kind==='up'),rest=items.filter(v=>v.kind!=='live'&&v.kind!=='up');
+    L.innerHTML=(live.length?'<div class="sec">配信中</div>'+grid(live):'')+(up.length?'<div class="sec">配信予定・プレミア</div>'+grid(up):'')+'<div class="sec">新着の動画・アーカイブ</div>'+(rest.length?grid(rest):'<p class="empty">まだありません</p>');
+  };
+  if(c)draw(c);else{tool(0);L.innerHTML=S.apiKey?skel(6):''}
+  if(!S.apiKey){if(!c)L.innerHTML=lockPanel('nokey',tab);return}
+  try{const r=await fetchOff(tab,force);if(st.tab===tab.id&&st.view==='off')draw(r);if(force)toast('最新の情報に更新しました')}
+  catch(e){if(st.tab!==tab.id||st.view!=='off')return;if(c){toast(ERR[errCode(e)]||ERR.api)}else L.innerHTML=lockPanel(errCode(e),tab)}
+}
+async function renderClip(tab,force){
+  const L=$('list'),mode=st.clipMode,key=tab.id+'_'+mode,c=C.clip[key];
+  const q=(tab.clip||'').trim()||tab.name+' 切り抜き';
+  const tool=t=>setTool('<button class="btn sm'+(mode==='date'?' on':'')+'" data-clip="date">新着順</button><button class="btn sm'+(mode==='pop'?' on':'')+'" data-clip="pop">人気（7日間）</button><span>検索ワード「'+esc(q)+'」</span><span class="sp"></span><span>'+(t?esc(ago(t)):'')+'</span><button class="btn sm" data-act="reload">↻ 更新</button>');
+  const draw=c=>{tool(c.t);L.innerHTML=c.items.length?grid(c.items):'<p class="empty">見つかりませんでした。設定で検索ワードを変えてみてね</p>'};
+  if(c)draw(c);else{tool(0);L.innerHTML=S.apiKey?skel(6):''}
+  if(!S.apiKey){if(!c)L.innerHTML=lockPanel('nokey',tab);return}
+  try{const r=await fetchClip(tab,mode,force);if(st.tab===tab.id&&st.view==='clip'&&st.clipMode===mode)draw(r);if(force)toast('切り抜きを更新しました')}
+  catch(e){if(st.tab!==tab.id||st.view!=='clip')return;if(c)toast(ERR[errCode(e)]||ERR.api);else L.innerHTML=lockPanel(errCode(e),tab)}
+}
+function renderX(tab){
+  setTool('<span>Xの投稿は自動では集められないので、ワンタップでXの新着画面を開けるようにしています</span>');
+  const ms=tab.members.filter(m=>xh(m.x));
+  const hs=ms.map(m=>xh(m.x));
+  const groups=[];for(let i=0;i<hs.length;i+=10)groups.push(hs.slice(i,i+10));
+  const q=g=>'https://x.com/search?q='+enc(g.map(h=>'from:'+h).join(' OR '))+'&f=live';
+  let h='<div class="panel"><h2>'+(tab.type==='agency'?'メンバー全員の新着ポスト':'本人の新着ポスト')+'</h2><p>Xの検索画面で、新しい順にまとめて表示します。</p><div class="row">'+
+    groups.map((g,i)=>'<a class="btn pink" href="'+esc(q(g))+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">新着ポストを見る'+(groups.length>1?' '+(i+1)+'/'+groups.length:'')+'</a>').join('')+
+    '<a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="https://x.com/search?q='+enc(tab.name.replace(/[!！]/g,''))+'&f=live" target="_blank" rel="noopener">ファンの話題</a>'+
+    '<a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="https://x.com/search?q='+enc(tab.name.replace(/[!！]/g,'')+' filter:media')+'&f=live" target="_blank" rel="noopener">画像・動画つき</a></div>';
+  if(tab.type!=='agency'&&hs[0]){h+='<button class="btn sm" data-act="xembed" style="margin-top:12px">タイムライン埋め込みを試す</button><div class="embed" id="xEmbed"></div><p class="note">Xの仕様で、ログイン中のブラウザでしか表示されないことがあります。</p>'}
+  h+='</div><div class="sec">アカウント</div><div class="mlist">'+ms.map(m=>{const x=xh(m.x);return '<div class="mem" style="--c:'+safeColor(tab.color)+'"><span class="av">'+ini(m.name)+'</span><div><div class="nm">'+esc(m.name)+'</div><div class="hd">@'+esc(x)+'</div></div><div class="acts"><a class="btn sm" href="https://x.com/'+enc(x)+'" target="_blank" rel="noopener">プロフィール</a><a class="btn sm" href="https://x.com/search?q='+enc('from:'+x)+'&f=live" target="_blank" rel="noopener">新着</a></div></div>'}).join('')+'</div>';
+  if(!ms.length)h='<p class="empty">Xアカウントが登録されていません。設定から追加してね</p>';
+  $('list').innerHTML=h;
+}
+function xEmbed(tab){
+  const x=xh(tab.members[0]&&tab.members[0].x),el=$('xEmbed');if(!x||!el)return;
+  el.innerHTML='<a class="twitter-timeline" data-theme="dark" data-height="600" href="https://twitter.com/'+enc(x)+'">@'+esc(x)+' のポスト</a>';
+  if(window.twttr&&window.twttr.widgets){window.twttr.widgets.load(el);return}
+  const s=document.createElement('script');s.src='https://platform.twitter.com/widgets.js';s.async=true;s.onerror=()=>{el.innerHTML='<p class="note">埋め込みを読み込めませんでした。上のボタンからXで見てね。</p>'};document.body.appendChild(s);
+}
+async function renderHome(force){
+  const L=$('list');setTool('<span id="homeT"></span><span class="sp"></span><button class="btn sm" data-act="reload">↻ 全部更新</button>');
+  const draw=()=>{const seen=new Set(),all=[];
+    for(const t of S.tabs){const c=C.off[t.id];if(c)for(const v of c.items)if(!seen.has(v.id)){seen.add(v.id);all.push(v)}}
+    const live=all.filter(v=>v.kind==='live').sort((a,b)=>b.live-a.live),up=all.filter(v=>v.kind==='up'&&v.start-Date.now()<7*864e5).sort((a,b)=>a.start-b.start).slice(0,24);
+    const mine=new Set();S.tabs.filter(t=>t.type!=='agency').forEach(t=>{const c=C.off[t.id];if(c)c.items.forEach(v=>mine.add(v.id))});
+    const fresh=all.filter(v=>v.kind!=='live'&&v.kind!=='up'&&mine.has(v.id)).sort((a,b)=>(b.start||b.pub)-(a.start||a.pub)).slice(0,12);
+    if(!all.length)return false;
+    L.innerHTML=(live.length?'<div class="sec">配信中 '+live.length+'</div>'+grid(live):'<div class="panel"><p>いま配信中の推しはいません</p></div>')+(up.length?'<div class="sec">配信予定（7日以内）</div>'+grid(up):'')+(fresh.length?'<div class="sec">推しの新着</div>'+grid(fresh):'');return true};
+  const had=draw();
+  if(!S.apiKey){if(!had)L.innerHTML=lockPanel('nokey')+'<div class="sec">推しを選ぶ</div><div class="mlist">'+S.tabs.map(t=>'<button class="mem" style="--c:'+safeColor(t.color)+';text-align:left" data-tab="'+esc(t.id)+'"><span class="av">'+ini(t.name)+'</span><div><div class="nm">'+esc(t.name)+'</div><div class="hd">'+(t.type==='agency'?'事務所 · '+t.members.length+'チャンネル':'推し')+'</div></div></button>').join('')+'</div>';return}
+  if(!had)L.innerHTML=skel(6);
+  let err=null;
+  for(const t of S.tabs){try{await fetchOff(t,force)}catch(e){err=e;if(['blocked','badkey','quota','nokey'].includes(e.code))break}if(st.tab!=='home')return;draw()}
+  if(st.tab!=='home')return;
+  const ok=draw();
+  const ts=S.tabs.map(t=>C.off[t.id]&&C.off[t.id].t).filter(Boolean);
+  const ht=$('homeT');if(ht&&ts.length)ht.textContent='更新: '+ago(Math.min(...ts));
+  if(err){if(ok)toast(ERR[errCode(err)]||ERR.api);else L.innerHTML=lockPanel(errCode(err))}
+  else if(force)toast('全部の推しを更新しました');
+}
+
+/* ---------- settings ---------- */
+let edit=null,delArm=null;
+function openSheet(){edit=null;delArm=null;drawSheet();$('sheet').classList.add('open');document.body.style.overflow='hidden'}
+function closeSheet(){$('sheet').classList.remove('open');document.body.style.overflow='';render()}
+function drawSheet(){
+  const b=$('sheetBox');
+  if(edit){b.innerHTML=editForm();return}
+  b.innerHTML='<div class="top"><h2>設定</h2><button class="btn gold" data-act="close">閉じる</button></div>'+
+  '<div class="panel"><h2>YouTube APIキー</h2><p>自動で集めるのに使います。キーはこの端末のブラウザの中だけに保存されます。</p>'+(inClaude()?'<p style="color:#ffd25e">このプレビュー版ではキーを入れても自動取得は動きません。ファイル版をふだんのブラウザで開いて設定してください。</p>':'')+
+  '<div class="field"><label for="key">APIキー</label><input class="inp" id="key" autocomplete="off" spellcheck="false" value="'+esc(S.apiKey)+'" placeholder="AIza..."></div>'+
+  '<div class="row"><button class="btn gold" data-act="savekey">保存する</button><button class="btn" data-act="testkey">接続テスト</button></div>'+
+  '<details><summary>APIキーの作り方（無料・5分くらい）</summary><ol class="steps"><li>Googleアカウントで <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> を開く</li><li>新しいプロジェクトを作る（名前は何でもOK）</li><li>「APIとサービス」→「ライブラリ」で「YouTube Data API v3」を検索して「有効にする」</li><li>「認証情報」→「認証情報を作成」→「APIキー」</li><li>できたキーの「キーを制限」で、APIの制限を「YouTube Data API v3」だけにする</li><li>キーをコピーして上に貼り付けて保存</li></ol><p class="note">お金はかかりません（請求先の登録も不要）。1日の上限を超えると日本時間の夕方（16〜17時ごろ）まで止まるだけです。</p></details></div>'+
+  '<div class="panel"><h2>推しと事務所</h2><p>並べ替え・編集・削除ができます。事務所タブはメンバー全員の配信をまとめて表示します。</p>'+
+  S.tabs.map((t,i)=>'<div class="trow" style="--c:'+safeColor(t.color)+'"><span class="dot"></span><div class="nm">'+esc(t.name)+'<small>'+(t.type==='agency'?'事務所':'推し')+' · '+t.members.length+'チャンネル</small></div><button class="btn sm" data-up="'+i+'" aria-label="上へ"'+(i?'':' disabled')+'>↑</button><button class="btn sm" data-down="'+i+'" aria-label="下へ"'+(i<S.tabs.length-1?'':' disabled')+'>↓</button><button class="btn sm" data-edit="'+i+'">編集</button><button class="btn sm" data-del="'+i+'" style="'+(delArm===i?'border-color:#ff7a7a;color:#ffb3b3':'')+'">'+(delArm===i?'本当に削除':'削除')+'</button></div>').join('')+
+  '<div class="row" style="margin-top:10px"><button class="btn pink" data-act="addoshi">＋ 推しを追加</button><button class="btn pink" data-act="addagency">＋ 事務所を追加</button></div></div>'+
+  '<div class="panel"><h2>設定の引っ越し</h2><p>ほかの端末に設定を移すときに使います（APIキーは含みません）。</p><div class="row"><button class="btn" data-act="export">設定をコピー</button></div><div class="field"><label for="imp">コピーした設定を貼り付けて読み込む</label><textarea class="inp" id="imp" spellcheck="false"></textarea></div><div class="row"><button class="btn" data-act="import">読み込む</button><button class="btn" data-act="reset">'+(delArm==='reset'?'本当に初期設定に戻す':'初期設定に戻す')+'</button><button class="btn" data-act="clearcache">キャッシュを消す</button></div></div>';
+}
+function editForm(){
+  const t=edit.t;
+  return '<div class="top"><h2>'+(edit.i==null?'新しく追加':'編集')+'</h2><button class="btn" data-act="cancel">戻る</button><button class="btn gold" data-act="saveedit">保存</button></div>'+
+  '<div class="field"><label for="eName">タブの名前</label><input class="inp" id="eName" value="'+esc(t.name)+'"></div>'+
+  '<div class="row"><div class="field" style="flex:1"><label for="eType">種類</label><select class="inp" id="eType"><option value="oshi"'+(t.type!=='agency'?' selected':'')+'>推し（1人）</option><option value="agency"'+(t.type==='agency'?' selected':'')+'>事務所・グループ</option></select></div><div class="field"><label for="eColor">テーマ色</label><input class="inp" type="color" id="eColor" value="'+esc(safeColor(t.color).slice(0,7))+'" style="width:72px;padding:4px"></div></div>'+
+  '<div class="field"><label for="eClip">切り抜きの検索ワード</label><input class="inp" id="eClip" value="'+esc(t.clip)+'" placeholder="例: 渋谷ハル 切り抜き"><span class="note">公式チャンネルの動画は自動で除外されます。「-」で除外ワードも使えます（例: 切り抜き -歌ってみた）。</span></div>'+
+  '<div class="field"><label>チャンネル（YouTubeはチャンネルIDか@ハンドル、Xは@のあとのID）</label><div class="mhead"><span>名前</span><span>YouTube</span><span>X</span><span></span></div><div id="mrows">'+
+  t.members.map((m,i)=>'<div class="mrow"><input class="inp" data-f="name" data-i="'+i+'" value="'+esc(m.name)+'" aria-label="名前"><input class="inp" data-f="yt" data-i="'+i+'" value="'+esc(m.yt)+'" placeholder="@handle か UC..." aria-label="YouTube"><input class="inp" data-f="x" data-i="'+i+'" value="'+esc(m.x)+'" placeholder="ID" aria-label="X"><button class="x" data-rm="'+i+'" aria-label="この行を削除">×</button></div>').join('')+
+  '</div><div class="row"><button class="btn sm" data-act="addrow">＋ チャンネルを追加</button></div></div>';
+}
+function readEdit(){
+  const t=edit.t,v=id=>($(id)||{}).value;
+  if($('eName'))t.name=v('eName').trim();if($('eType'))t.type=v('eType');if($('eColor'))t.color=v('eColor');if($('eClip'))t.clip=v('eClip');
+  document.querySelectorAll('#mrows [data-f]').forEach(el=>{const m=t.members[+el.dataset.i];if(m)m[el.dataset.f]=el.value.trim()});
+}
+function validTabs(a){return Array.isArray(a)&&a.every(t=>t&&typeof t.name==='string'&&Array.isArray(t.members)&&t.members.every(m=>m&&typeof m==='object'))}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.tab!==undefined){st.tab=d.tab;st.member='all';ls.set('oq_tab',st.tab);if(st.tab!=='home'&&$('sheet').classList.contains('open'))closeSheet();window.scrollTo({top:0});render();return}
+  if(d.view){st.view=d.view;ls.set('oq_view',st.view);render();return}
+  if(d.clip){st.clipMode=d.clip;render();return}
+  if(d.mem!==undefined){st.member=d.mem;render();return}
+  if(d.up!==undefined){const i=+d.up;[S.tabs[i-1],S.tabs[i]]=[S.tabs[i],S.tabs[i-1]];saveS();drawSheet();return}
+  if(d.down!==undefined){const i=+d.down;[S.tabs[i+1],S.tabs[i]]=[S.tabs[i],S.tabs[i+1]];saveS();drawSheet();return}
+  if(d.edit!==undefined){edit={i:+d.edit,t:clone(S.tabs[+d.edit])};drawSheet();return}
+  if(d.del!==undefined){const i=+d.del;if(delArm===i){const t=S.tabs.splice(i,1)[0];delete C.off[t.id];saveS();saveC();delArm=null;toast('「'+t.name+'」を削除しました')}else delArm=i;drawSheet();return}
+  if(d.rm!==undefined){readEdit();edit.t.members.splice(+d.rm,1);drawSheet();return}
+  switch(d.act){
+    case 'settings':openSheet();break;
+    case 'close':closeSheet();break;
+    case 'reload':render(true);break;
+    case 'xembed':{const t=tabOf(st.tab);if(t)xEmbed(t);break}
+    case 'savekey':S.apiKey=$('key').value.trim();saveS();C.off={};C.clip={};saveC();toast(S.apiKey?'APIキーを保存しました':'APIキーを消しました');break;
+    case 'testkey':{S.apiKey=$('key').value.trim();saveS();try{await yt('channels',{part:'id',id:'UChLfthKoUV502J7gU9STArg'});toast('接続OK！冒険を始めよう')}catch(err){toast(ERR[errCode(err)]||ERR.api)}break}
+    case 'addoshi':edit={i:null,t:{id:'t'+Date.now().toString(36),type:'oshi',name:'',color:'#ff4fa3',clip:'',members:[{name:'',yt:'',x:''}]}};drawSheet();break;
+    case 'addagency':edit={i:null,t:{id:'t'+Date.now().toString(36),type:'agency',name:'',color:'#49b6ff',clip:'',members:[{name:'',yt:'',x:''},{name:'',yt:'',x:''}]}};drawSheet();break;
+    case 'addrow':readEdit();edit.t.members.push({name:'',yt:'',x:''});drawSheet();{const r=document.querySelectorAll('#mrows .mrow');const l=r[r.length-1];if(l)l.querySelector('input').focus()}break;
+    case 'cancel':edit=null;drawSheet();break;
+    case 'saveedit':{readEdit();const t=edit.t;t.members=t.members.filter(m=>m.name||m.yt||m.x);t.members.forEach(m=>{if(!m.name)m.name=t.name});
+      if(!t.name){toast('タブの名前を入れてね');break}
+      if(!t.members.length){toast('チャンネルを1つ以上入れてね');break}
+      if(!t.clip.trim())t.clip=t.name+' 切り抜き';
+      if(edit.i==null)S.tabs.push(t);else S.tabs[edit.i]=t;
+      delete C.off[t.id];Object.keys(C.clip).forEach(k=>{if(k.startsWith(t.id+'_'))delete C.clip[k]});saveC();saveS();
+      toast('「'+t.name+'」を保存しました');edit=null;drawSheet();break}
+    case 'export':{const txt=JSON.stringify({tabs:S.tabs});try{await navigator.clipboard.writeText(txt);toast('設定をコピーしました')}catch(err){$('imp').value=txt;$('imp').select();toast('下の欄の文字を手動でコピーしてね')}break}
+    case 'import':{let o;try{o=JSON.parse($('imp').value)}catch(err){toast('読み込めませんでした');break}
+      if(!o||!validTabs(o.tabs)){toast('設定の形式が違うようです');break}
+      S.tabs=o.tabs.map(t=>({id:String(t.id||'t'+Math.random().toString(36).slice(2,8)),type:t.type==='agency'?'agency':'oshi',name:String(t.name),color:safeColor(t.color),clip:String(t.clip||''),members:t.members.map(m=>({name:String(m.name||''),yt:String(m.yt||''),x:String(m.x||'')}))}));
+      saveS();C.off={};C.clip={};saveC();toast('設定を読み込みました');drawSheet();break}
+    case 'reset':if(delArm==='reset'){S.tabs=clone(DEF.tabs);saveS();C.off={};C.clip={};saveC();delArm=null;toast('初期設定に戻しました')}else delArm='reset';drawSheet();break;
+    case 'clearcache':{const s=C.search,ids=C.ids;C={ids,off:{},clip:{},search:s};saveC();toast('キャッシュを消しました');break}
+  }
+});
+$('gearBtn').addEventListener('click',openSheet);
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('open'))closeSheet()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('sheet').classList.contains('open'))render()});
+render();
+}
+</script>
+</body>
+</html>
