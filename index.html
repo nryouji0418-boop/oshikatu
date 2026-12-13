@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>推し活クエスト</title>
 <meta name="claude:search" content="推しのYouTube動画・配信・切り抜きとXへの入口を、推しや事務所ごとのタブでまとめて見るアプリ。公式・X・切り抜きの3画面に分かれ、サムネイルを押すと元のページが開く。ソーシャルゲーム風のきらびやかな見た目で、推しや事務所は設定画面で自由に追加・変更できる。">
+<meta name="theme-color" content="#120a2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="推し活クエスト">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <style>
@@ -431,6 +439,18 @@ async function renderHome(force){
 let edit=null,delArm=null;
 function openSheet(){edit=null;delArm=null;drawSheet();$('sheet').classList.add('open');document.body.style.overflow='hidden'}
 function closeSheet(){$('sheet').classList.remove('open');document.body.style.overflow='';render()}
+let installEvt=null;
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installPanel(){
+  if(inClaude()||location.protocol!=='https:')return '';
+  let b;
+  if(standalone())b='<p>アプリとして起動中です。</p>';
+  else if(installEvt)b='<p>ホーム画面にアイコンが追加され、ブラウザのバーなしで開けるようになります。</p><button class="btn gold" data-act="install">アプリとして追加</button>';
+  else if(isIOS())b='<ol class="steps"><li>Safariでこのページを開く</li><li>画面下の共有ボタン（四角から矢印が出たマーク）を押す</li><li>「ホーム画面に追加」を押して「追加」</li></ol>';
+  else b='<ol class="steps"><li>Chromeでこのページを開く</li><li>右上の「︙」メニューを押す</li><li>「アプリをインストール」か「ホーム画面に追加」を押す</li></ol>';
+  return '<div class="panel"><h2>アプリとして使う</h2>'+b+'</div>';
+}
 function drawSheet(){
   const b=$('sheetBox');
   if(edit){b.innerHTML=editForm();return}
@@ -439,7 +459,7 @@ function drawSheet(){
   '<div class="field"><label for="key">APIキー</label><input class="inp" id="key" autocomplete="off" spellcheck="false" value="'+esc(S.apiKey)+'" placeholder="AIza..."></div>'+
   '<div class="row"><button class="btn gold" data-act="savekey">保存する</button><button class="btn" data-act="testkey">接続テスト</button></div>'+
   '<details><summary>APIキーの作り方（無料・5分くらい）</summary><ol class="steps"><li>Googleアカウントで <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> を開く</li><li>新しいプロジェクトを作る（名前は何でもOK）</li><li>「APIとサービス」→「ライブラリ」で「YouTube Data API v3」を検索して「有効にする」</li><li>「認証情報」→「認証情報を作成」→「APIキー」</li><li>できたキーの「キーを制限」で、APIの制限を「YouTube Data API v3」だけにする</li><li>キーをコピーして上に貼り付けて保存</li></ol><p class="note">お金はかかりません（請求先の登録も不要）。1日の上限を超えると日本時間の夕方（16〜17時ごろ）まで止まるだけです。</p></details></div>'+
-  '<div class="panel"><h2>推しと事務所</h2><p>並べ替え・編集・削除ができます。事務所タブはメンバー全員の配信をまとめて表示します。</p>'+
+  installPanel()+'<div class="panel"><h2>推しと事務所</h2><p>並べ替え・編集・削除ができます。事務所タブはメンバー全員の配信をまとめて表示します。</p>'+
   S.tabs.map((t,i)=>'<div class="trow" style="--c:'+safeColor(t.color)+'"><span class="dot"></span><div class="nm">'+esc(t.name)+'<small>'+(t.type==='agency'?'事務所':'推し')+' · '+t.members.length+'チャンネル</small></div><button class="btn sm" data-up="'+i+'" aria-label="上へ"'+(i?'':' disabled')+'>↑</button><button class="btn sm" data-down="'+i+'" aria-label="下へ"'+(i<S.tabs.length-1?'':' disabled')+'>↓</button><button class="btn sm" data-edit="'+i+'">編集</button><button class="btn sm" data-del="'+i+'" style="'+(delArm===i?'border-color:#ff7a7a;color:#ffb3b3':'')+'">'+(delArm===i?'本当に削除':'削除')+'</button></div>').join('')+
   '<div class="row" style="margin-top:10px"><button class="btn pink" data-act="addoshi">＋ 推しを追加</button><button class="btn pink" data-act="addagency">＋ 事務所を追加</button></div></div>'+
   '<div class="panel"><h2>設定の引っ越し</h2><p>ほかの端末に設定を移すときに使います（APIキーは含みません）。</p><div class="row"><button class="btn" data-act="export">設定をコピー</button></div><div class="field"><label for="imp">コピーした設定を貼り付けて読み込む</label><textarea class="inp" id="imp" spellcheck="false"></textarea></div><div class="row"><button class="btn" data-act="import">読み込む</button><button class="btn" data-act="reset">'+(delArm==='reset'?'本当に初期設定に戻す':'初期設定に戻す')+'</button><button class="btn" data-act="clearcache">キャッシュを消す</button></div></div>';
@@ -498,6 +518,7 @@ document.addEventListener('click',async e=>{
       S.tabs=o.tabs.map(t=>({id:String(t.id||'t'+Math.random().toString(36).slice(2,8)),type:t.type==='agency'?'agency':'oshi',name:String(t.name),color:safeColor(t.color),clip:String(t.clip||''),members:t.members.map(m=>({name:String(m.name||''),yt:String(m.yt||''),x:String(m.x||'')}))}));
       saveS();C.off={};C.clip={};saveC();toast('設定を読み込みました');drawSheet();break}
     case 'reset':if(delArm==='reset'){S.tabs=clone(DEF.tabs);saveS();C.off={};C.clip={};saveC();delArm=null;toast('初期設定に戻しました')}else delArm='reset';drawSheet();break;
+    case 'install':if(installEvt){installEvt.prompt();try{const r=await installEvt.userChoice;if(r&&r.outcome==='accepted')toast('ホーム画面に追加しました')}catch(err){}installEvt=null;drawSheet()}break;
     case 'clearcache':{const s=C.search,ids=C.ids;C={ids,off:{},clip:{},search:s};saveC();toast('キャッシュを消しました');break}
   }
 });
@@ -505,6 +526,9 @@ $('gearBtn').addEventListener('click',openSheet);
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('open'))closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('sheet').classList.contains('open'))render()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if($('sheet').classList.contains('open')&&!edit)drawSheet()});
+window.addEventListener('appinstalled',()=>{installEvt=null;toast('アプリとして追加しました')});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!inClaude()){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 render();
 }
 </script>
